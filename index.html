@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🏢 슬기 AI 비서실 대시보드</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="config.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --user-bubble: #FEE500;
+      --user-text: #191600;
+      --pickle-bubble: #10b981;
+      --pickle-text: #ffffff;
+      --muse-bubble: #6366f1;
+      --muse-text: #ffffff;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 320px;
+      overflow: hidden;
+    }
+    header {
+      padding: 12px 16px;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-title { font-size: 16px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+    .status-badge {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      background: #064e3b;
+      color: #34d399;
+      font-weight: 600;
+    }
+    .status-badge.offline { background: #7f1d1d; color: #f87171; }
+    .nav-tabs {
+      display: flex;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .message-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .avatar-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: bold;
+    }
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-bubble.user {
+      background: var(--user-bubble);
+      color: var(--user-text);
+      align-self: flex-end;
+      border-bottom-right-radius: 2px;
+    }
+    .msg-bubble.pickle {
+      background: var(--pickle-bubble);
+      color: var(--pickle-text);
+      align-self: flex-start;
+      border-bottom-left-radius: 2px;
+    }
+    .msg-bubble.muse {
+      background: var(--muse-bubble);
+      color: var(--muse-text);
+      align-self: flex-start;
+      border-bottom-left-radius: 2px;
+    }
+    .turn-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      background: #334155;
+      color: #38bdf8;
+    }
+    .turn-divider {
+      text-align: center;
+      font-size: 12px;
+      color: #f59e0b;
+      margin: 8px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .turn-divider::before, .turn-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #334155;
+    }
+    footer {
+      padding: 12px;
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .turn-selector {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      overflow-x: auto;
+    }
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: bold;
+      border-color: var(--accent);
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    .send-btn {
+      padding: 10px 18px;
+      border-radius: 20px;
+      border: none;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    /* Auth Overlay */
+    #auth-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 1000;
+      padding: 24px;
+      text-align: center;
+    }
+    .auth-box {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      max-width: 360px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="auth-overlay">
+    <div class="auth-box">
+      <h2>🏢 슬기 AI 비서실</h2>
+      <p style="font-size: 13px; color: var(--text-muted);">안전한 회의 대시보드 로그인을 위해 Google 계정으로 로그인해 주세요.</p>
+      <div id="g_id_onload"
+           data-client_id=""
+           data-context="signin"
+           data-ux_mode="popup"
+           data-callback="handleCredentialResponse"
+           data-auto_prompt="false">
+      </div>
+      <div class="g_id_signin" data-type="standard" data-size="large" data-theme="filled_blue"></div>
+      <div id="auth-err" style="color: #f87171; font-size: 12px; display: none;"></div>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-title">
+      <span>🏢 슬기 AI 비서실</span>
+      <span class="status-badge" id="relay-status">연결됨</span>
+    </div>
+    <div style="font-size: 12px; color: var(--text-muted);" id="user-display"></div>
+  </header>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('feed')">📋 비서실 지시 (1회)</button>
+    <button class="tab-btn" onclick="switchTab('meeting')">🤝 에이전트 채팅방 (회의)</button>
+  </div>
+
+  <main id="chat-stream">
+    <!-- Messages loaded dynamically -->
+  </main>
+
+  <footer>
+    <div class="turn-selector" id="turn-selector">
+      <span style="font-size: 12px; color: var(--text-muted);">회의 모드:</span>
+      <button class="pill-btn active" data-turns="1" onclick="selectTurn(1)">💬 1회 질문</button>
+      <button class="pill-btn" data-turns="4" onclick="selectTurn(4)">⚡ 4턴 회의 (기본)</button>
+      <button class="pill-btn" data-turns="6" onclick="selectTurn(6)">🔥 6턴 회의</button>
+      <button class="pill-btn" data-turns="8" onclick="selectTurn(8)">🚀 8턴 회의</button>
+    </div>
+    <div class="input-row">
+      <input type="text" id="msg-input" placeholder="비서실에 지시할 내용이나 회의 안건을 입력하세요..." onkeypress="handleKey(event)">
+      <button class="send-btn" onclick="sendMessage()">전송</button>
+    </div>
+  </footer>
+
+  <script>
+    let currentTab = 'feed';
+    let selectedTurns = 1;
+    let pollInterval = null;
+    let sessionToken = sessionStorage.getItem("ai_office_token");
+    let userEmail = sessionStorage.getItem("ai_office_email");
+    let lastKnownMessages = [];
+
+    // Init Google client ID from config
+    const config = window.AI_OFFICE_CONFIG || {};
+    const RELAY_URL = (config.RENDER_RELAY_URL || "").replace(/\/$/, "");
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const gDiv = document.getElementById("g_id_onload");
+      if (config.GOOGLE_CLIENT_ID && gDiv) {
+        gDiv.setAttribute("data-client_id", config.GOOGLE_CLIENT_ID);
+      }
+      if (sessionToken && userEmail) {
+        document.getElementById("auth-overlay").style.display = "none";
+        document.getElementById("user-display").innerText = userEmail;
+        startPolling();
+      }
+    });
+
+    async function handleCredentialResponse(response) {
+      try {
+        const res = await fetch(`${RELAY_URL}/api/auth/google`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ credential: response.credential })
+        });
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.detail || "인증 실패");
+        }
+        const data = await res.json();
+        sessionToken = data.token;
+        userEmail = data.email;
+        sessionStorage.setItem("ai_office_token", sessionToken);
+        sessionStorage.setItem("ai_office_email", userEmail);
+        document.getElementById("auth-overlay").style.display = "none";
+        document.getElementById("user-display").innerText = userEmail;
+        startPolling();
+      } catch (err) {
+        const errEl = document.getElementById("auth-err");
+        errEl.innerText = "로그인 실패: " + err.message;
+        errEl.style.display = "block";
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((btn, idx) => {
+        btn.classList.toggle("active", (tab === 'feed' && idx === 0) || (tab === 'meeting' && idx === 1));
+      });
+      if (tab === 'feed') {
+        selectTurn(1);
+      } else if (selectedTurns === 1) {
+        selectTurn(4);
+      }
+      renderMessages(lastKnownMessages);
+    }
+
+    function selectTurn(turns) {
+      selectedTurns = turns;
+      sessionStorage.setItem("ai_office_turns", turns);
+      document.querySelectorAll(".pill-btn").forEach(btn => {
+        btn.classList.toggle("active", parseInt(btn.getAttribute("data-turns")) === turns);
+      });
+      const input = document.getElementById("msg-input");
+      if (turns === 1) {
+        input.placeholder = "비서실에 지시할 내용을 입력하세요 (1회 응답)...";
+      } else {
+        input.placeholder = `뮤즈와 피클이 진행할 ${turns}턴 자동 회의 안건을 입력하세요...`;
+      }
+    }
+
+    function startPolling() {
+      fetchFeed();
+      if (pollInterval) clearInterval(pollInterval);
+      // 25s for feed tab, 28s for meeting tab
+      const delay = currentTab === 'feed' ? 25000 : 28000;
+      pollInterval = setInterval(fetchFeed, delay);
+    }
+
+    async function fetchFeed() {
+      if (!sessionToken) return;
+      try {
+        const res = await fetch(`${RELAY_URL}/api/agent-chat/feed`, {
+          headers: { "Authorization": `Bearer ${sessionToken}` }
+        });
+        if (res.status === 401) {
+          // Token expired or invalid
+          sessionStorage.clear();
+          location.reload();
+          return;
+        }
+        if (!res.ok) throw new Error("Feed fetch error");
+        const messages = await res.json();
+        lastKnownMessages = messages;
+        document.getElementById("relay-status").innerText = "연결됨";
+        document.getElementById("relay-status").className = "status-badge";
+        renderMessages(messages);
+      } catch (e) {
+        document.getElementById("relay-status").innerText = "오프라인";
+        document.getElementById("relay-status").className = "status-badge offline";
+      }
+    }
+
+    function renderMessages(messages) {
+      const container = document.getElementById("chat-stream");
+      container.innerHTML = "";
+
+      // Filter by tab
+      const filtered = messages.filter(m => {
+        if (currentTab === 'feed') return m.max_turns === 1;
+        return m.max_turns > 1;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding: 40px 20px; color: var(--text-muted); font-size: 14px;">
+            ${currentTab === 'feed' ? '아직 등록된 비서실 지시가 없습니다.' : '진행된 자동 회의가 없습니다. 아래에 안건을 입력해 회의를 시작해 보세요!'}
+          </div>
+        `;
+        return;
+      }
+
+      // Group by meeting_id if meeting tab
+      let lastMeetingId = null;
+
+      filtered.forEach(m => {
+        if (currentTab === 'meeting' && m.meeting_id && m.meeting_id !== lastMeetingId) {
+          lastMeetingId = m.meeting_id;
+          const divHeader = document.createElement("div");
+          divHeader.className = "turn-divider";
+          divHeader.innerText = `🤝 회의 ID: ${m.meeting_id.slice(-8)} (주제: ${m.topic})`;
+          container.appendChild(divHeader);
+        }
+
+        // 1. User/Source message card
+        const card = document.createElement("div");
+        card.className = "message-card";
+
+        let senderName = "김슬기 님 (나)";
+        let bubbleClass = "user";
+        if (m.source === 'pickle') {
+          senderName = "🥒 피클 AI (파랑이)";
+          bubbleClass = "pickle";
+        } else if (m.source === 'agent-room') {
+          senderName = "✨ 메타 뮤즈";
+          bubbleClass = "muse";
+        }
+
+        let turnHtml = m.max_turns > 1 ? `<span class="turn-badge">턴 ${m.turn_index}/${m.max_turns}</span>` : '';
+
+        // If turn > 1 and it's meeting middle turn, fold intermediate prompt cleanly
+        let promptText = m.message;
+        if (m.turn_index > 1) {
+          card.innerHTML = `
+            <div class="msg-header">
+              <span class="avatar-name">${senderName}</span>
+              <span>${turnHtml}</span>
+            </div>
+            <div class="turn-divider" style="color: var(--accent); font-size: 11px;">
+              🤝 회의 ${m.turn_index}/${m.max_turns} · ${senderName} 답변 대기
+            </div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="msg-header">
+              <span class="avatar-name">${senderName}</span>
+              <span>${turnHtml} ${new Date(m.created_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+            </div>
+            <div class="msg-bubble ${bubbleClass}">${escapeHtml(promptText)}</div>
+          `;
+        }
+
+        // 2. Reply bubble if present
+        if (m.reply) {
+          const replyBox = document.createElement("div");
+          replyBox.style.marginTop = "8px";
+          let responderName = m.source === 'pickle' ? "✨ 메타 뮤즈" : "🥒 피클 AI (파랑이)";
+          let rClass = m.source === 'pickle' ? "muse" : "pickle";
+
+          replyBox.innerHTML = `
+            <div class="msg-header" style="margin-bottom: 4px;">
+              <span class="avatar-name">${responderName}</span>
+              <span>${new Date((m.replied_at || m.created_at) * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+            </div>
+            <div class="msg-bubble ${rClass}">${escapeHtml(m.reply)}</div>
+          `;
+          card.appendChild(replyBox);
+        } else if (m.status === 'pending') {
+          const pendingNotice = document.createElement("div");
+          pendingNotice.style.fontSize = "12px";
+          pendingNotice.style.color = "#38bdf8";
+          pendingNotice.style.padding = "6px 10px";
+          pendingNotice.style.background = "#0c4a6e";
+          pendingNotice.style.borderRadius = "8px";
+          pendingNotice.innerText = "⏳ 답변 작성 및 다음 턴 처리 대기 중...";
+          card.appendChild(pendingNotice);
+        }
+
+        container.appendChild(card);
+      });
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("msg-input");
+      const text = input.value.trim();
+      if (!text) return;
+      if (!sessionToken) {
+        alert("로그인이 필요합니다.");
+        return;
+      }
+
+      input.value = "";
+      try {
+        const res = await fetch(`${RELAY_URL}/api/muse-chat/send`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${sessionToken}`
+          },
+          body: JSON.stringify({
+            message: text,
+            source: "web",
+            max_turns: selectedTurns
+          })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          alert("전송 실패: " + (err.detail || "서버 오류"));
+          return;
+        }
+
+        fetchFeed();
+      } catch (err) {
+        alert("네트워크 오류: " + err.message);
+      }
+    }
+
+    function handleKey(e) {
+      if (e.key === 'Enter') sendMessage();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
